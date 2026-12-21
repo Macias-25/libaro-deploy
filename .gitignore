@@ -3,3 +3,8 @@ node_modules
 .env
 
 /generated/prisma
+.next
+data
+.env
+.z-ai-config
+node_modules
