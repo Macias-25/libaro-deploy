@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Product {
+  id          Int     @id @default(autoincrement())
+  name        String
+  description String
+  modality    String // RENOVACION | FABRICADO
+  services    String  @default("") // PINTURA, TAPIZADO, PINTURA_Y_TAPIZADO (separados por coma; vacío = todos para fabricado)
+  category    String
+  imageUrl    String?
+  order       Int     @default(0)
+  active      Boolean @default(true)
+
+  @@index([active, order])
+  @@index([modality, active])
+  @@index([category])
+}
+
+model Category {
+  id         Int     @id @default(autoincrement())
+  name       String
+  order      Int     @default(0)
+  active     Boolean @default(true)
+  modalities String  @default("RENOVACION,FABRICADO") // en qué secciones del catálogo se muestra
+
+  @@index([active, order])
+}
+
+model PaintColor {
+  id     Int     @id @default(autoincrement())
+  name   String
+  family String
+  tone   String // Oscuros | Claros | Neutros
+  hex    String
+  order  Int     @default(0)
+  active Boolean @default(true)
+
+  @@index([active, order])
+  @@index([tone, family])
+}
+
+model SiteSetting {
+  key   String @id
+  value String
+}
+
+// Imágenes subidas por el administrador, guardadas EN la base de datos
+// para que sobrevivan a reinicios y publicaciones (el disco es temporal).
+model Media {
+  name      String   @id
+  bytes     Bytes
+  thumb     Bytes?
+  mime      String
+  createdAt DateTime @default(now())
+}
+
+model Page {
+  slug      String   @id
+  title     String
+  body      String
+  updatedAt DateTime @updatedAt
+}
+
+model Faq {
+  id       Int     @id @default(autoincrement())
+  question String
+  answer   String
+  order    Int     @default(0)
+  active   Boolean @default(true)
+
+  @@index([active, order])
+}
