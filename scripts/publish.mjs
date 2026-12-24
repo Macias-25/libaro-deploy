@@ -105,6 +105,11 @@ const MIME_BY_EXT = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "imag
     console.log('[migrate] Category.modalities añadida');
   } catch (e) { /* ya existe: nada que hacer */ }
   try {
+    // tabla BeforeAfter: pares antes/después por mueble
+    await p.$executeRawUnsafe('CREATE TABLE IF NOT EXISTS BeforeAfter (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, beforeImageUrl TEXT NOT NULL, afterImageUrl TEXT NOT NULL, order INTEGER NOT NULL DEFAULT 0, active BOOLEAN NOT NULL DEFAULT 1)');
+    console.log('[migrate] tabla BeforeAfter lista');
+  } catch (e) { console.log('[migrate] BeforeAfter omitido:', e.message); }
+  try {
     // tabla Media: imágenes dentro de la BD (sobreviven al reciclaje del disco)
     await p.$executeRawUnsafe('CREATE TABLE IF NOT EXISTS Media (name TEXT PRIMARY KEY, bytes BLOB NOT NULL, thumb BLOB, mime TEXT NOT NULL, createdAt DATETIME DEFAULT CURRENT_TIMESTAMP)');
     console.log('[migrate] tabla Media lista');
@@ -191,7 +196,8 @@ function dbScore(file) {
       q("SELECT COUNT(*) n FROM Media") +
       q("SELECT COUNT(*) n FROM SiteSetting") +
       q("SELECT COUNT(*) n FROM Faq") +
-      q("SELECT COUNT(*) n FROM Page");
+      q("SELECT COUNT(*) n FROM Page") +
+      q("SELECT COUNT(*) n FROM BeforeAfter");
     db.close();
     return score;
   } catch { return -1; }

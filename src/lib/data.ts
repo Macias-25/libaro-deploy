@@ -8,13 +8,14 @@ export async function getSiteSettings(): Promise<SiteSettings> {
 }
 
 export async function getSiteData() {
-  const [settings, products, categories, colors, faq, pages] = await Promise.all([
+  const [settings, products, categories, colors, faq, pages, beforeAfters] = await Promise.all([
     getSiteSettings(),
     prisma.product.findMany({ where: { active: true }, orderBy: [{ order: "asc" }, { id: "asc" }] }),
     prisma.category.findMany({ where: { active: true }, orderBy: { order: "asc" } }),
     prisma.paintColor.findMany({ where: { active: true }, orderBy: { order: "asc" } }),
     prisma.faq.findMany({ where: { active: true }, orderBy: { order: "asc" } }),
     prisma.page.findMany({ orderBy: { slug: "asc" } }),
+    prisma.beforeAfter.findMany({ where: { active: true }, orderBy: [{ order: "asc" }, { id: "asc" }] }),
   ]);
-  return { settings, products, categories, colors, faq, pages };
+  return { settings, products, categories, colors, faq, pages, beforeAfters };
 }

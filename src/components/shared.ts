@@ -26,6 +26,15 @@ export type CategoryData = { id: number; name: string; order: number; active: bo
 export type FaqData = { id: number; question: string; answer: string; order: number; active: boolean };
 export type PageData = { slug: string; title: string; body: string; updatedAt: Date | string };
 
+export type BeforeAfterData = {
+  id: number;
+  name: string;
+  beforeImageUrl: string;
+  afterImageUrl: string;
+  order: number;
+  active: boolean;
+};
+
 export const SERVICES = [
   { key: "PINTURA", label: "Pintura" },
   { key: "TAPIZADO", label: "Tapizado" },

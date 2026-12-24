@@ -84,3 +84,14 @@ model Faq {
 
   @@index([active, order])
 }
+
+model BeforeAfter {
+  id             Int     @id @default(autoincrement())
+  name           String
+  beforeImageUrl String
+  afterImageUrl  String
+  order          Int     @default(0)
+  active         Boolean @default(true)
+
+  @@index([active, order])
+}

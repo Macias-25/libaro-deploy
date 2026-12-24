@@ -1,7 +1,9 @@
 import { getSiteData } from "@/lib/data";
 import Nav from "@/components/Nav";
 import Hero from "@/components/Hero";
+import CoverageBanner from "@/components/CoverageBanner";
 import Catalog from "@/components/Catalog";
+import BeforeAfter from "@/components/BeforeAfter";
 import Customizer from "@/components/Customizer";
 import Process from "@/components/Process";
 import HomeService from "@/components/HomeService";
@@ -12,7 +14,7 @@ import { Marquee } from "@/components/Reveal";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const { settings, products, categories, colors } = await getSiteData();
+  const { settings, products, categories, colors, beforeAfters } = await getSiteData();
   const marquee = categories.map((c) => c.name);
 
   const ld = {
@@ -23,7 +25,7 @@ export default async function Home() {
     url: "https://libaro-muebles-eca9.zai-ai.site",
     telephone: settings.whatsappDisplay,
     email: settings.email,
-    areaServed: ["Cartagena", "Turbaco", "Arjona"],
+    areaServed: ["Cartagena", "Turbaco"],
     address: { "@type": "PostalAddress", addressLocality: "Cartagena", addressCountry: "CO" },
     openingHoursSpecification: [
       { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:00", closes: "18:00" },
@@ -44,8 +46,10 @@ export default async function Home() {
       <Hero s={settings} />
       <Marquee items={marquee} />
       <Catalog s={settings} products={products} categories={categories} />
+      <BeforeAfter s={settings} items={beforeAfters} />
       <Customizer s={settings} products={products} colors={colors} />
       <Process s={settings} />
+      <CoverageBanner s={settings} />
       <HomeService s={settings} />
       <Contact s={settings} products={products} categories={categories} />
       <Footer s={settings} />

@@ -10,9 +10,11 @@ type Category = { id: number; name: string; order: number; active: boolean; moda
 type Color = { id: number; name: string; family: string; tone: string; hex: string; order: number; active: boolean };
 type Faq = { id: number; question: string; answer: string; order: number; active: boolean };
 type Page = { slug: string; title: string; body: string; updatedAt: string };
+type BeforeAfter = { id: number; name: string; beforeImageUrl: string; afterImageUrl: string; order: number; active: boolean };
 
 const TABS = [
   ["productos", "Productos"],
+  ["antesdespues", "Antes y después"],
   ["imagenes", "Imágenes del sitio"],
   ["info", "Información del sitio"],
   ["colores", "Colores de pintura"],
@@ -51,12 +53,17 @@ const SETTING_FIELDS: [string, string, boolean][] = [
   ["heroSubtitle", "Hero · subtítulo", false],
   ["heroBtn1", "Hero · botón 1", false],
   ["heroBtn2", "Hero · botón 2", false],
+  ["coverageHeading", "Banner de cobertura · título", false],
+  ["coverageText", "Banner de cobertura · texto", true],
   ["waNumber", "WhatsApp (solo dígitos, p. ej. 573008427337)", false],
   ["whatsappDisplay", "WhatsApp (texto visible)", false],
   ["email", "Correo", false],
   ["horario", "Horario", true],
   ["catalogTitle", "Catálogo · etiqueta", false],
   ["catalogHeading", "Catálogo · encabezado", false],
+  ["beforeAfterTitle", "Antes y después · etiqueta", false],
+  ["beforeAfterHeading", "Antes y después · encabezado", false],
+  ["beforeAfterText", "Antes y después · texto", true],
   ["customizerTitle", "Personaliza · etiqueta", false],
   ["customizerHeading", "Personaliza · encabezado", false],
   ["processTitle", "Proceso · etiqueta", false],
@@ -118,6 +125,8 @@ export default function Admin() {
   const [colors, setColors] = useState<Color[]>([]);
   const [faqs, setFaqs] = useState<Faq[]>([]);
   const [pages, setPages] = useState<Page[]>([]);
+  const [beforeAfters, setBeforeAfters] = useState<BeforeAfter[]>([]);
+  const [editingBA, setEditingBA] = useState<Partial<BeforeAfter> | null>(null);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<Partial<Product> | null>(null);
   const [curPage, setCurPage] = useState("privacidad");
@@ -130,10 +139,10 @@ export default function Admin() {
       // una sola petición en lugar de seis (carga del panel mucho más rápida)
       const all = await api<{
         products: Product[]; categories: Category[]; colors: Color[];
-        faqs: Faq[]; pages: Page[]; settings: Record<string, string>;
+        faqs: Faq[]; pages: Page[]; beforeAfters: BeforeAfter[]; settings: Record<string, string>;
       }>("/api/admin/bootstrap");
       setProducts(all.products); setCategories(all.categories); setColors(all.colors);
-      setFaqs(all.faqs); setPages(all.pages); setSettings(all.settings);
+      setFaqs(all.faqs); setPages(all.pages); setBeforeAfters(all.beforeAfters || []); setSettings(all.settings);
     } catch {
       setLogged(false);
     }
@@ -305,6 +314,48 @@ export default function Admin() {
     catch (err) { notify((err as Error).message); }
   }
 
+  const EMPTY_BA: Partial<BeforeAfter> = { name: "", beforeImageUrl: "", afterImageUrl: "", order: 99, active: true };
+
+  async function pickBAImage(field: "beforeImageUrl" | "afterImageUrl", file: File | undefined) {
+    if (!file || !editingBA) return;
+    setBusy(true);
+    try {
+      const { url } = await uploadImage(file);
+      setEditingBA((prev) => ({ ...(prev || {}), [field]: url }));
+      notify(field === "beforeImageUrl" ? "Foto 'Antes' cargada" : "Foto 'Después' cargada");
+    } catch (err) { notify((err as Error).message); }
+    setBusy(false);
+  }
+
+  async function saveBeforeAfter() {
+    if (!editingBA?.name || !editingBA?.beforeImageUrl || !editingBA?.afterImageUrl) {
+      notify("Completa nombre y las dos fotos (antes y después)");
+      return;
+    }
+    setBusy(true);
+    try {
+      const saved = editingBA.id
+        ? await api<BeforeAfter>(`/api/admin/before-after/${editingBA.id}`, { method: "PUT", body: JSON.stringify(editingBA) })
+        : await api<BeforeAfter>("/api/admin/before-after", { method: "POST", body: JSON.stringify(editingBA) });
+      notify("Antes y después guardado");
+      setBeforeAfters((prev) => {
+        const next = prev.filter((x) => x.id !== saved.id);
+        return [...next, saved].sort((a, b) => a.order - b.order || a.id - b.id);
+      });
+      setEditingBA(null);
+    } catch (err) { notify((err as Error).message); }
+    setBusy(false);
+  }
+
+  async function delBeforeAfter(b: BeforeAfter) {
+    if (!confirm(`¿Eliminar "${b.name}"?`)) return;
+    try {
+      await api(`/api/admin/before-after/${b.id}`, { method: "DELETE" });
+      notify("Eliminado");
+      setBeforeAfters((prev) => prev.filter((x) => x.id !== b.id));
+    } catch (err) { notify((err as Error).message); }
+  }
+
   async function changePw(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -468,6 +519,90 @@ export default function Admin() {
                   <div style={{ display: "flex", gap: 10 }}>
                     <button className="mini-btn primary" disabled={busy} onClick={saveProduct}>Guardar</button>
                     <button className="mini-btn" onClick={() => setEditing(null)}>Cancelar</button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ANTES Y DESPUÉS */}
+        {tab === "antesdespues" && (
+          <div className="admin-panel">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 12, flexWrap: "wrap" }}>
+              <div>
+                <h2 style={{ color: "var(--verde-oscuro)" }}>Antes y después</h2>
+                <p className="admin-note" style={{ marginTop: 6 }}>Sube dos fotos por mueble: la del <strong>antes</strong> y la del <strong>después</strong>. En el sitio se mostrarán en un carrusel que cambia solo.</p>
+              </div>
+              <button className="mini-btn primary" onClick={() => setEditingBA({ ...EMPTY_BA })}>+ Nuevo antes y después</button>
+            </div>
+
+            {beforeAfters.map((b) => (
+              <div className="admin-row" key={b.id}>
+                <div style={{ display: "flex", gap: 6 }}>
+                  {b.beforeImageUrl ? <img src={thumbSrc(b.beforeImageUrl)} alt="Antes" loading="lazy" decoding="async" /> : <span className="ph">Antes</span>}
+                  {b.afterImageUrl ? <img src={thumbSrc(b.afterImageUrl)} alt="Después" loading="lazy" decoding="async" /> : <span className="ph">Después</span>}
+                </div>
+                <div className="name">
+                  <strong>{b.name} {!b.active && <span style={{ color: "#a33a2a", fontSize: 12 }}>· oculto</span>}</strong>
+                  <span>Orden: {b.order} · 2 fotos</span>
+                </div>
+                <div className="actions">
+                  <button className="mini-btn" onClick={() => setEditingBA(b)}>Editar</button>
+                  <button className="mini-btn danger" onClick={() => delBeforeAfter(b)}>Eliminar</button>
+                </div>
+              </div>
+            ))}
+            {beforeAfters.length === 0 && (
+              <p className="admin-note">Aún no hay transformaciones. Crea la primera con el botón de arriba.</p>
+            )}
+
+            {editingBA && (
+              <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setEditingBA(null); }}>
+                <div className="modal" style={{ maxWidth: 760 }}>
+                  <h2>{editingBA.id ? "Editar antes y después" : "Nuevo antes y después"}</h2>
+                  <div className="setting-row">
+                    <label>Nombre del mueble / trabajo</label>
+                    <input value={editingBA.name || ""} onChange={(e) => setEditingBA({ ...editingBA, name: e.target.value })} placeholder="Ej: Juego de sala restaurado" />
+                  </div>
+                  <div className="ba-admin-pair">
+                    <div className="ba-admin-slot">
+                      <p className="ba-admin-slot-label">Foto ANTES</p>
+                      <div className="ba-admin-thumb">
+                        {editingBA.beforeImageUrl ? <img src={thumbSrc(editingBA.beforeImageUrl)} alt="Antes" /> : <span className="ba-admin-empty">Sin foto</span>}
+                      </div>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                        <label className="mini-btn" style={{ display: "inline-block", cursor: "pointer" }}>
+                          Subir foto "Antes"
+                          <input type="file" accept="image/*" hidden onChange={(e) => { pickBAImage("beforeImageUrl", e.target.files?.[0]); e.currentTarget.value = ""; }} />
+                        </label>
+                        {editingBA.beforeImageUrl && <button className="mini-btn danger" onClick={() => setEditingBA({ ...editingBA, beforeImageUrl: "" })}>Quitar</button>}
+                      </div>
+                    </div>
+                    <div className="ba-admin-slot">
+                      <p className="ba-admin-slot-label">Foto DESPUÉS</p>
+                      <div className="ba-admin-thumb">
+                        {editingBA.afterImageUrl ? <img src={thumbSrc(editingBA.afterImageUrl)} alt="Después" /> : <span className="ba-admin-empty">Sin foto</span>}
+                      </div>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                        <label className="mini-btn" style={{ display: "inline-block", cursor: "pointer" }}>
+                          Subir foto "Después"
+                          <input type="file" accept="image/*" hidden onChange={(e) => { pickBAImage("afterImageUrl", e.target.files?.[0]); e.currentTarget.value = ""; }} />
+                        </label>
+                        {editingBA.afterImageUrl && <button className="mini-btn danger" onClick={() => setEditingBA({ ...editingBA, afterImageUrl: "" })}>Quitar</button>}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="setting-row" style={{ marginTop: 16 }}>
+                    <label>Orden</label>
+                    <input type="number" value={editingBA.order ?? 99} onChange={(e) => setEditingBA({ ...editingBA, order: Number(e.target.value) })} />
+                  </div>
+                  <div className="check-line" style={{ marginBottom: 16 }}>
+                    <label><input type="checkbox" checked={editingBA.active !== false} onChange={(e) => setEditingBA({ ...editingBA, active: e.target.checked })} /> Visible en el sitio</label>
+                  </div>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <button className="mini-btn primary" disabled={busy} onClick={saveBeforeAfter}>Guardar</button>
+                    <button className="mini-btn" onClick={() => setEditingBA(null)}>Cancelar</button>
                   </div>
                 </div>
               </div>

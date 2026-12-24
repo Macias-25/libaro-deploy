@@ -12,7 +12,6 @@ export default function Contact({
   categories: CategoryData[];
 }) {
   const [nombre, setNombre] = useState("");
-  const [whatsapp, setWhatsapp] = useState("");
   const [correo, setCorreo] = useState("");
   const [mueble, setMueble] = useState("");
   const [mensaje, setMensaje] = useState("");
@@ -54,18 +53,13 @@ export default function Contact({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setStatus("");
-    if (!nombre.trim() || !whatsapp.trim()) {
-      setStatus("Completa tu nombre y tu WhatsApp para continuar.");
-      return;
-    }
     const isCustom = !muebleOptions.includes(mueble);
     if (!mueble.trim() || isCustom) {
       setStatus("Selecciona un mueble de la lista para continuar.");
       return;
     }
     const lines = [
-      `Hola LÍBARO, soy ${nombre.trim()}.`,
-      `• WhatsApp de contacto: ${whatsapp.trim()}`,
+      nombre.trim() ? `Hola LÍBARO, soy ${nombre.trim()}.` : "Hola LÍBARO.",
       correo.trim() ? `• Correo: ${correo.trim()}` : "",
       `• Mueble de interés: ${mueble.trim()}`,
       mensaje.trim() ? `• Mensaje: ${mensaje.trim()}` : "",
@@ -113,12 +107,8 @@ export default function Contact({
           <Reveal>
             <form className="contact-form" onSubmit={submit} noValidate>
               <div className="field">
-                <label htmlFor="f-nombre">Nombre *</label>
+                <label htmlFor="f-nombre">Nombre</label>
                 <input id="f-nombre" type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Tu nombre" />
-              </div>
-              <div className="field">
-                <label htmlFor="f-wa">WhatsApp *</label>
-                <input id="f-wa" type="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Tu número de WhatsApp" />
               </div>
               <div className="field">
                 <label htmlFor="f-mail">Correo (opcional)</label>

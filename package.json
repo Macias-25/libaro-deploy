@@ -5,10 +5,12 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/free-prisma-dll.mjs",
     "build": "prisma generate && next build",
+    "prestart": "node scripts/free-prisma-dll.mjs",
     "start": "prisma db push && next start",
     "seed": "node prisma/seed.mjs",
-    "postinstall": "prisma generate"
+    "postinstall": "node scripts/free-prisma-dll.mjs && prisma generate"
   },
   "keywords": [],
   "author": "",

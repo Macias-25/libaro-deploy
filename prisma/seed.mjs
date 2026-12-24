@@ -152,6 +152,8 @@ const SETTINGS = {
   heroSubtitle: "Muebles a medida y tapicería en Cartagena.",
   heroBtn1: "Ver catálogo",
   heroBtn2: "Personalizar",
+  coverageHeading: "De Cartagena a Turbaco, tu mueble se queda en casa",
+  coverageText: "Nosotros llegamos con el taller, las telas y las ganas de renovarlo.",
   heroImage: "/img/hero.jpg",
   heroAltImage: "",
   logoUrl: "/img/logo.png",

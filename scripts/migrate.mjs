@@ -6,6 +6,9 @@ const path = "/home/z/my-project/db/custom.db";
 const MEDIA_DDL =
   "CREATE TABLE IF NOT EXISTS Media (name TEXT PRIMARY KEY, bytes BLOB NOT NULL, thumb BLOB, mime TEXT NOT NULL, createdAt DATETIME DEFAULT CURRENT_TIMESTAMP)";
 
+const BEFORE_AFTER_DDL =
+  "CREATE TABLE IF NOT EXISTS BeforeAfter (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, beforeImageUrl TEXT NOT NULL, afterImageUrl TEXT NOT NULL, order INTEGER NOT NULL DEFAULT 0, active BOOLEAN NOT NULL DEFAULT 1)";
+
 const MIME_BY_EXT = {
   ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
   ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml",
@@ -32,6 +35,10 @@ async function main() {
   // 2) Tabla Media: imágenes dentro de la BD (duran lo mismo que los datos)
   await prisma.$executeRawUnsafe(MEDIA_DDL);
   console.log("igrate] tabla Media lista");
+
+  // 2b) Tabla BeforeAfter: pares de fotos antes/después por mueble
+  await prisma.$executeRawUnsafe(BEFORE_AFTER_DDL);
+  console.log("igrate] tabla BeforeAfter lista");
 
   // 3) Respaldo: copiar a la BD las imágenes que existan solo en el disco
   //    (así las fotos ya subidas quedan protegidas con la BD)
